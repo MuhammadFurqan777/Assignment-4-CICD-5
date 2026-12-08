@@ -1,0 +1,87 @@
+
+name: Playwright CI CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run 15 Playwright Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Automated Tests
+        run: npx playwright test --reporter=html
+
+      - name: Upload HTML Report and Failure Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+  deploy:
+    name: Deploy Report to GitHub Pages
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Download HTML Report
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-report
+          path: downloaded
+
+      - name: Prepare Website
+        run: |
+          mkdir -p site/report
+          cp -r downloaded/playwright-report/. site/report/
+
+          echo '<h1>Assignment 4 - QA Test Report</h1>' > site/index.html
+          echo '<h2>CI/CD Pipeline</h2>' >> site/index.html
+          echo '<p>Tested Commit ID:</p>' >> site/index.html
+          echo "<p>${GITHUB_SHA}</p>" >> site/index.html
+          echo '<a href="report/index.html">Open Playwright Test Report</a>' >> site/index.html
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy Website
+        id: deployment
+        uses: actions/deploy-pages@v4
