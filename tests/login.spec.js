@@ -23,7 +23,7 @@ test('TC01 - Valid login should display inventory', async ({ page }) => {
     .click();
 
   // Expected result: Inventory page should appear
-  await expect(page).toHaveURL(/wrong-page-123/);
+  await expect(page).toHaveURL(/inventory/);
 
   await expect(page.locator('[data-test="inventory-container"]'))
     .toBeVisible();
