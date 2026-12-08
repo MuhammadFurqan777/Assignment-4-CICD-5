@@ -1,0 +1,1 @@
+The pipeline was tested with a deliberately incorrect assertion. The Playwright test failed, so the deployment job was skipped because it depends on the successful completion of the test job. The previously deployed report remained online with its original commit ID. After restoring the correct assertion, all 15 tests passed and the updated report was successfully deployed.
